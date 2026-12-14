@@ -205,3 +205,37 @@ X-Content-Type-Options: nosniff
 
 ## Comparación del acceso externo e interno de las cabeceras recibidas por Express
 
+**Desde el anfitrión:**
+
+`curl -i http://localhost:8080/health`
+
+```
+HTTP/1.1 200 OK
+Server: nginx/1.28.3
+Date: Mon, 14 Dec 2026 07:33:17 GMT
+Content-Type: application/json; charset=utf-8
+Content-Length: 32
+Connection: keep-alive
+X-Powered-By: Express
+ETag: W/"20-L2kZmqWKAQJ2byk6neJ2F4+3c2s"
+
+{"status":"ok","service":"node"}
+```
+
+---
+
+`curl -i http://localhost:3000/health`
+
+```
+curl: (7) Failed to connect to localhost port 3000 after 0 ms: Couldn't connect to server
+```
+
+---
+
+**Desde el contenedor Nginx:**
+
+`docker compose exec web wget -qO- http://app:3000/health`
+
+```json
+{"status":"ok","service":"node"}
+```
