@@ -21,3 +21,187 @@
 ![Validación health](img/validacion-health.png)
 
 ## Peticiones HTTP
+
+`curl -I http://localhost:8080/style.css`
+
+```http
+HTTP/1.1 200 OK
+Server: nginx/1.28.3
+Date: Mon, 14 Dec 2026 07:22:25 GMT
+Content-Type: text/css; charset=UTF-8
+Content-Length: 1024
+Connection: keep-alive
+X-Powered-By: Express
+Accept-Ranges: bytes
+Cache-Control: public, max-age=0
+Last-Modified: Wed, 09 Dec 2026 09:13:54 GMT
+ETag: W/"400-1a25a14ac50"
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    font-family: system-ui, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #134e4a);
+    color: #e2e8f0;
+}
+
+.card {
+    width: min(100%, 440px);
+    padding: 32px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 20px;
+    box-shadow: 0 16px 40px #0005;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+h1 {
+    color: #5eead4;
+}
+
+.tag {
+    color: #94a3b8;
+    font-size: .85rem;
+}
+
+form {
+    display: grid;
+    gap: 12px;
+    text-align: left;
+}
+
+input,
+button,
+.button {
+    padding: 12px;
+    border-radius: 8px;
+    font: inherit;
+}
+
+input {
+    width: 100%;
+    border: 1px solid #94a3b8;
+}
+
+button,
+.button {
+    background: #5eead4;
+    color: #0f172a;
+    border: 0;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+button:hover,
+.button:hover {
+    background: #99f6e4;
+}
+```
+
+---
+
+`curl -i -d "nombre=DAW" http://localhost:8080/saludo`
+
+```
+HTTP/1.1 200 OK
+Server: nginx/1.28.3
+Date: Mon, 14 Dec 2026 07:23:57 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 481
+Connection: keep-alive
+X-Powered-By: Express
+ETag: W/"1e1-1Qe0qJjdOGosBZhd0uCshD0jTRc"
+
+<!DOCTYPE html>
+  <html lang="es">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Welcome App</title>
+      <link rel="stylesheet" href="/style.css">
+    </head>
+    <body>
+      <main class="card">
+        <p class="tag">F3 | DAW</p>
+        <h1>¡Bienvenido/a, DAW!</h1>
+        <p>Petición procesada por Express.</p>
+        <a class="button" href="/">Volver</a>
+      </main>
+    </body>
+</html>
+```
+
+---
+
+`curl -i -d "nombre=" http://localhost:8080/saludo`
+
+```
+HTTP/1.1 400 Bad Request
+Server: nginx/1.28.3
+Date: Mon, 14 Dec 2026 07:24:55 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 493
+Connection: keep-alive
+X-Powered-By: Express
+ETag: W/"1ed-DR/3AUht+LFvkp0aX8nUItga1JY"
+
+<!DOCTYPE html>
+  <html lang="es">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Welcome App</title>
+      <link rel="stylesheet" href="/style.css">
+    </head>
+    <body>
+      <main class="card">
+        <p class="tag">F3 | DAW</p>
+        <h1>Introduce un nombre de entre 1 y 60 caracteres.</h1>
+        <p>Revisa el nombre.</p>
+        <a class="button" href="/">Volver</a>
+      </main>
+    </body>
+</html>
+```
+
+---
+
+`curl -i http://localhost:8080/noexiste`
+
+```
+HTTP/1.1 404 Not Found
+Server: nginx/1.28.3
+Date: Mon, 14 Dec 2026 07:25:43 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 147
+Connection: keep-alive
+X-Powered-By: Express
+Content-Security-Policy: default-src 'none'
+X-Content-Type-Options: nosniff
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Cannot GET /noexiste</pre>
+</body>
+</html>
+```
+
+---
+
+## Comparación del acceso externo e interno de las cabeceras recibidas por Express
+
