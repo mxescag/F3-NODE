@@ -271,3 +271,104 @@ curl: (7) Failed to connect to localhost port 3000 after 0 ms: Couldn't connect 
 
 La última petición solo genera un registro en Express porque `wget` contacta directamente a `app:3000` desde el contenedor web: no pasa por el servidor Nginx, aunque el comando se ejecute dentro de ese contenedor.
 
+---
+
+## Forzar errores y diagnóstico
+
+**Puerto incorrecto:**
+
+Al cambiar el `proxy_pass` en la configuración de Nginx, `curl -i http://localhost:8080/health` devuelve un `502 Bad Gateway`. Los logs muestran:
+
+```log
+2026/12/14 08:02:02 [error] 54#54: *31 connect() failed (111: Connection refused) while connecting to upstream, client: 172.25.0.1, server: localhost, request: "GET /health HTTP/1.1", upstream: "http://172.25.0.2:3999/health", host: "localhost:8080"
+```
+Ese es un error de Nginx al intentar conectar con el backend:
+
+- El cliente `172.25.0.1` pidió `GET /health` a Nginx (host: "localhost:8080").
+- Nginx intentó reenviar la petición al upstream `172.25.0.2:3999`.
+- `Connection refused` significa que en esa dirección y puerto no había un servicio aceptando conexiones. Puede ser un puerto incorrecto o que la aplicación no estuviera escuchando allí.
+
+
+`docker compose exec web wget -qO- http://app:3000/health` devuelve un `200 OK`.
+
+**Resolver la incidencia:**
+
+Devolvemos la configuración de Nginx a su estado original, cambiando el valor de `proxy_pass` y recargamos el servidor. Después de esto, `curl -i http://localhost:8080/health` devuelve `200 OK`.
+
+---
+
+**Caída de la app:**
+
+Logs:
+
+```log
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 17 (SIGCHLD) received from 55
+app-1  | GET /.well-known/appspecific/com.chrome.devtools.json 404
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 55 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 58 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 29 (SIGIO) received
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 17 (SIGCHLD) received from 53
+app-1  | GET /health 304
+app-1  | GET /.well-known/appspecific/com.chrome.devtools.json 404
+app-1  | GET /health 200
+app-1  | GET /health 200
+app-1  | GET /headers 200
+app-1  | GET /headers 200
+app-1  | GET /health 200
+app-1  | GET /health 200
+app-1  | GET /health 200
+app-1  | npm error path /app
+app-1  | npm error command failed
+app-1  | npm error signal SIGTERM
+app-1  | npm error command sh -c node server.js
+app-1  | npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-14T07_12_17_514Z-debug-0.log
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 53 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 57 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 29 (SIGIO) received
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 17 (SIGCHLD) received from 56
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 56 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 60 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 29 (SIGIO) received
+web-1  | 172.25.0.1 - - [14/Dec/2026:08:11:21 +0000] "GET /health HTTP/1.1" 200 32 "-" "curl/8.5.0" "-"
+web-1  | 2026/12/14 08:14:19 [error] 86#86: *35 connect() failed (113: Host is unreachable) while connecting to upstream, client: 172.25.0.1, server: localhost, request: "GET /health HTTP/1.1", upstream: "http://172.25.0.2:3000/health", host: "localhost:8080"
+web-1  | 172.25.0.1 - - [14/Dec/2026:08:14:19 +0000] "GET /health HTTP/1.1" 502 157 "-" "curl/8.5.0" "-"
+```
+
+Nginx sigue disponible pero el backend no lo está.
+
+Si reiniciamos el contenedor app y ejecutamos un `curl -i http://localhost:8080/health`, devuelve de nuevo un `200 OK`.
+
+Logs:
+
+```log
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 55 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 58 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 29 (SIGIO) received
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 17 (SIGCHLD) received from 53
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 53 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 57 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 29 (SIGIO) received
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 17 (SIGCHLD) received from 56
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 56 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: worker process 60 exited with code 0
+web-1  | 2026/12/14 08:11:15 [notice] 1#1: signal 29 (SIGIO) received
+web-1  | 172.25.0.1 - - [14/Dec/2026:08:11:21 +0000] "GET /health HTTP/1.1" 200 32 "-" "curl/8.5.0" "-"
+web-1  | 2026/12/14 08:14:19 [error] 86#86: *35 connect() failed (113: Host is unreachable) while connecting to upstream, client: 172.25.0.1, server: localhost, request: "GET /health HTTP/1.1", upstream: "http://172.25.0.2:3000/health", host: "localhost:8080"
+web-1  | 172.25.0.1 - - [14/Dec/2026:08:14:19 +0000] "GET /health HTTP/1.1" 502 157 "-" "curl/8.5.0" "-"
+web-1  | 172.25.0.1 - - [14/Dec/2026:08:16:57 +0000] "GET /health HTTP/1.1" 200 32 "-" "curl/8.5.0" "-"
+app-1  | GET /headers 200
+app-1  | GET /health 200
+app-1  | GET /health 200
+app-1  | GET /health 200
+app-1  | npm error path /app
+app-1  | npm error command failed
+app-1  | npm error signal SIGTERM
+app-1  | npm error command sh -c node server.js
+app-1  | npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-14T07_12_17_514Z-debug-0.log
+app-1  | 
+app-1  | > f3-node-proxy@1.0.0 start
+app-1  | > node server.js
+app-1  | 
+app-1  | Escuchando en 3000
+app-1  | GET /health 200
+```
