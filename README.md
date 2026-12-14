@@ -239,3 +239,24 @@ curl: (7) Failed to connect to localhost port 3000 after 0 ms: Couldn't connect 
 ```json
 {"status":"ok","service":"node"}
 ```
+
+---
+
+## Comparación de los valores JSON devueltos por Express
+
+| Cabecera          | Mediante Nginx | Directamente |
+|-------------------|----------------|--------------|
+| Host              | localhost      | app:3000     |
+| X-Real-IP         | 172.25.0.1     | null         |
+| X-Forwarded-For   | 172.25.0.1     | null         |
+| X-Forwarded-Proto | http           | null         |
+
+
+## Finalidad de las cuatro directivas `proxy_set_header`
+
+- `Host $host`: envía el dominio solicitado por el cliente (localhost) en lugar del nombre interno del servidor (app:3000). Permite al backend conocer el host original.
+- `X-Real-IP $remote_addr`: añade la dirección IP real del cliente. Sin ella, la aplicación solo vería la IP de Nginx.
+- `X-Forwarded-For $proxy_add_x_forwarded_for`: mantiene una cadena con las IPs que han participado en el reenrutamiento. Es útil cuando existen varios proxies.
+- `X-Forwarded-Proto $scheme`: indica el protocolo original usado por el cliente, como http o https, aunque Nginx se conecte internamente a la aplicación por HTTP.
+
+
