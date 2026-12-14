@@ -260,3 +260,14 @@ curl: (7) Failed to connect to localhost port 3000 after 0 ms: Couldn't connect 
 - `X-Forwarded-Proto $scheme`: indica el protocolo original usado por el cliente, como http o https, aunque Nginx se conecte internamente a la aplicación por HTTP.
 
 
+## Logs en tiempo real
+
+| Comando                                                  | Servicio que recibe la petición   | Método y ruta | Código HTTP |
+|----------------------------------------------------------|-----------------------------------|---------------|-------------|
+| curl -i http://localhost:8080/health                     | Nginx (web) y luego Express (app) | GET /health   | 200         |
+| curl -i -d "nombre=DAW" http://localhost:8080/saludo     | Nginx (web) y luego Express (app) | POST /saludo  | 200         |
+| curl -i http://localhost:8080/noexiste                   | Nginx (web) y luego Express (app) | GET /noexiste | 404         |
+| docker compose exec web wget -qO- http://app:3000/health | Express (app) directamente        | GET /health   | 200         |
+
+La última petición solo genera un registro en Express porque `wget` contacta directamente a `app:3000` desde el contenedor web: no pasa por el servidor Nginx, aunque el comando se ejecute dentro de ese contenedor.
+
